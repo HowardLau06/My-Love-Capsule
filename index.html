@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>小刘和他的主子</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif; min-height: 100vh; color: #fff; overflow-x: hidden; background: linear-gradient(135deg, #1a0a2e, #2d1b4e, #1f1035); background-size: cover; background-position: center; transition: background 0.5s; }
+        body::before { content: ''; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(26, 10, 46, 0.55); z-index: 0; }
+        .stars { position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 0; pointer-events: none; }
+        .star { position: absolute; background: rgba(255, 255, 255, 0.6); border-radius: 50%; animation: twinkle linear infinite; }
+        @keyframes twinkle { 0%, 100% { opacity: 0.2; transform: scale(1); } 50% { opacity: 1; transform: scale(1.5); } }
+
+        /* 第一页：爱心开关（绝对居中） */
+        .heart-page { position: fixed; top: 0; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 100; gap: 40px; }
+        .main-title { font-size: 36px; font-weight: 600; color: #e8d5f5; text-shadow: 0 0 20px rgba(200, 160, 255, 0.4); letter-spacing: 6px; }
+        .heart-btn { width: 120px; height: 120px; cursor: pointer; transition: transform 0.3s, filter 0.3s; filter: drop-shadow(0 0 20px rgba(255, 130, 170, 0.5)); animation: heartbeat 2s ease-in-out infinite; }
+        .heart-btn:hover { transform: scale(1.1); filter: drop-shadow(0 0 30px rgba(255, 130, 170, 0.8)); }
+        @keyframes heartbeat { 0%, 100% { transform: scale(1); } 15% { transform: scale(1.08); } 30% { transform: scale(1); } 45% { transform: scale(1.05); } }
+        .heart-btn svg { width: 100%; height: 100%; }
+
+        /* 第二页：主内容 */
+        .main-page { display: none; position: relative; z-index: 1; min-height: 100vh; padding: 20px; }
+        .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
+        .back-btn, .settings-btn, .logout-btn { background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); border-radius: 12px; padding: 10px 20px; color: #fff; font-size: 14px; cursor: pointer; transition: all 0.3s; backdrop-filter: blur(10px); }
+        .top-bar-right { display: flex; gap: 10px; align-items: center; }
+        .user-tag { font-size: 14px; color: #ffd6e5; margin-right: 10px; }
+        .back-btn:hover, .settings-btn:hover, .logout-btn:hover { background: rgba(255,255,255,0.2); border-color: rgba(255,255,255,0.4); }
+        
+        /* 模块网格布局 */
+        .content-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; max-width: 1000px; margin: 0 auto; height: calc(100vh - 120px); }
+        .module-card { 
+            position: relative; flex: 1; border-radius: 20px; padding: 30px; cursor: pointer; 
+            transition: all 0.3s; display: flex; flex-direction: column; justify-content: center; 
+            overflow: hidden; border: 1px solid rgba(255,255,255,0.15); 
+        }
+        .module-card:hover { transform: translateY(-5px); box-shadow: 0 15px 35px rgba(0,0,0,0.4); border-color: rgba(255, 130, 170, 0.5); }
+        
+        /* 模块背景与遮罩 */
+        .module-bg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background-size: cover; background-position: center; z-index: 0; transition: transform 0.5s; }
+        .module-card:hover .module-bg { transform: scale(1.05); }
+        .module-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(26, 10, 46, 0.65); z-index: 1; }
+        
+        /* 模块文字内容 */
+        .module-content { position: relative; z-index: 2; }
+        .module-card .icon { font-size: 40px; margin-bottom: 16px; }
+        .module-card h3 { font-size: 22px; margin-bottom: 10px; color: #ffd6e5; }
+        .module-card p { font-size: 14px; color: rgba(255,255,255,0.8); line-height: 1.6; }
+
+        /* 通用弹窗与内部布局 */
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.8); z-index: 200; align-items: center; justify-content: center; backdrop-filter: blur(5px); }
+        .modal-box { background: linear-gradient(135deg, #2d1b4e, #3d2560); border: 1px solid rgba(255,255,255,0.2); border-radius: 20px; padding: 30px; max-width: 800px; width: 95%; max-height: 85vh; overflow-y: auto; }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .modal-header h2 { font-size: 22px; color: #e8d5f5; }
+        .close-btn { background: none; border: none; color: #fff; font-size: 24px; cursor: pointer; opacity: 0.7; transition: opacity 0.3s; }
+        .close-btn:hover { opacity: 1; }
+        .module-intro { font-size: 14px; color: rgba(255,255,255,0.6); margin-bottom: 20px; padding-bottom: 15px; border-bottom: 1px dashed rgba(255,255,255,0.2); }
+
+        /* 输入区与上传 */
+        .input-area { display: flex; gap: 10px; margin-bottom: 15px; align-items: center; flex-wrap: wrap; }
+        .input-area input, .input-area textarea, .input-area select { padding: 12px 16px; border: 1px solid rgba(255,255,255,0.2); border-radius: 10px; background: rgba(255,255,255,0.08); color: #fff; font-size: 14px; outline: none; resize: none; font-family: inherit; }
+        .input-area input:focus, .input-area textarea:focus, .input-area select:focus { border-color: rgba(255, 130, 170, 0.6); }
+        .action-btn { padding: 12px 24px; border: none; border-radius: 10px; background: linear-gradient(135deg, #ff82aa, #e06090); color: #fff; font-size: 15px; cursor: pointer; transition: opacity 0.3s; white-space: nowrap; }
+        .action-btn:hover { opacity: 0.85; }
+
+        /* 媒体卡片列表 */
+        .media-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 15px; margin-top: 20px; }
+        .media-item { background: rgba(255,255,255,0.05); border-radius: 12px; padding: 10px; border-left: 3px solid #ff82aa; display: flex; flex-direction: column; gap: 8px; }
+        .media-item img, .media-item video { width: 100%; height: 120px; object-fit: cover; border-radius: 8px; cursor: pointer; }
+        .media-meta { font-size: 12px; color: rgba(255,255,255,0.5); }
+        .media-desc { font-size: 13px; color: #f0e6ff; word-break: break-word; }
+        .media-tag { display: inline-block; background: rgba(255,130,170,0.3); padding: 2px 8px; border-radius: 6px; font-size: 11px; color: #ffd6e5; align-self: flex-start;}
+
+        /* 设置弹窗 */
+        .settings-modal { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.7); z-index: 200; align-items: center; justify-content: center; backdrop-filter: blur(5px); }
+        .settings-box { background: linear-gradient(135deg, #2d1b4e, #3d2560); border: 1px solid rgba(255,255,255,0.2); border-radius: 20px; padding: 40px; max-width: 500px; width: 90%; max-height: 80vh; overflow-y: auto;}
+        .settings-box h2 { font-size: 22px; margin-bottom: 24px; color: #e8d5f5; }
+        .setting-item { margin-bottom: 20px; }
+        .setting-item label { display: block; font-size: 14px; color: rgba(255,255,255,0.8); margin-bottom: 8px; }
+        .setting-item input, .setting-item textarea { width: 100%; padding: 12px 16px; border: 1px solid rgba(255,255,255,0.2); border-radius: 10px; background: rgba(255,255,255,0.08); color: #fff; font-size: 14px; outline: none; }
+        .setting-item input:focus, .setting-item textarea:focus { border-color: rgba(255, 130, 170, 0.6); }
+        .close-settings { width: 100%; padding: 12px; border: none; border-radius: 10px; background: linear-gradient(135deg, #ff82aa, #e06090); color: #fff; font-size: 15px; cursor: pointer; margin-top: 10px; transition: opacity 0.3s; }
+        .close-settings:hover { opacity: 0.85; }
+        .tag-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+        .tag { background: rgba(255,255,255,0.15); padding: 4px 10px; border-radius: 8px; font-size: 12px; display: flex; align-items: center; gap: 5px;}
+        .tag .del { cursor: pointer; color: #ff82aa; font-weight: bold;}
+
+        @media (max-width: 768px) {
+            .content-grid { grid-template-columns: 1fr; height: auto; }
+            .module-card { min-height: 180px; }
+            .main-title { font-size: 28px; letter-spacing: 4px; }
+            .media-list { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div class="stars" id="stars"></div>
+
+    <!-- 第一页：爱心开关 -->
+    <div class="heart-page" id="heartPage">
+        <div class="main-title">小刘和他的主子</div>
+        <div class="heart-btn" onclick="enterMain()">
+            <svg viewBox="0 0 100 100"><path d="M50 88 C20 65 0 45 0 28 C0 12 12 0 28 0 C38 0 46 6 50 14 C54 6 62 0 72 0 C88 0 100 12 100 28 C100 45 80 65 50 88Z" fill="#ff82aa"/></svg>
+        </div>
+    </div>
+
+    <!-- 第二页：主内容 -->
+    <div class="main-page" id="mainPage">
+        <div class="top-bar">
+            <button class="back-btn" onclick="goBack()">← 返回</button>
+            <div class="top-bar-right">
+                <span class="user-tag" id="userTag"></span>
+                <button class="logout-btn" onclick="logout()">退出登录</button>
+                <button class="settings-btn" id="settingsBtn" onclick="openSettings()" style="display:none;">⚙ 设置</button>
+            </div>
+        </div>
+        <div class="content-grid">
+            <div class="module-card" onclick="openModule('daily')">
+                <div class="module-bg" id="bg_daily"></div>
+                <div class="module-overlay"></div>
+                <div class="module-content"><div class="icon">📸</div><h3>日常点滴</h3><p>记录我们平凡又闪光的日子，每一帧都值得珍藏</p></div>
+            </div>
+            <div class="module-card" onclick="openModule('map')">
+                <div class="module-bg" id="bg_map"></div>
+                <div class="module-overlay"></div>
+                <div class="module-content"><div class="icon">🗺️</div><h3>时光地图</h3><p>北京 · 苏州 · 更多城市的故事，一步步走向未来</p></div>
+            </div>
+            <div class="module-card" onclick="openModule('treehole')">
+                <div class="module-bg" id="bg_treehole"></div>
+                <div class="module-overlay"></div>
+                <div class="module-content"><div class="icon">💌</div><h3>树洞留言</h3><p>那些不好意思当面说的话，都藏在这里</p></div>
+            </div>
+            <div class="module-card" onclick="openModule('plan')">
+                <div class="module-bg" id="bg_plan"></div>
+                <div class="module-overlay"></div>
+                <div class="module-content"><div class="icon">📋</div><h3>未来规划</h3><p>结婚筹备 · 生活规则 · 我们一起的小目标</p></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 通用模块弹窗 -->
+    <div class="modal-overlay" id="moduleModal">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h2 id="modalTitle">模块</h2>
+                <button class="close-btn" onclick="closeModal('moduleModal')">✕</button>
+            </div>
+            <div class="module-intro" id="modalIntro">模块介绍</div>
+            <div class="input-area">
+                <select id="subCategorySelect" style="min-width: 120px;"><option value="">选择分类</option></select>
+                <input type="file" id="mediaFile" accept="image/*,video/*" style="flex:1;">
+            </div>
+            <div class="input-area">
+                <input type="text" id="mediaDesc" placeholder="为这张图/视频写个说明介绍..." style="flex:1;">
+                <button class="action-btn" onclick="uploadMedia()">上传</button>
+            </div>
+            <div class="media-list" id="mediaList"></div>
+        </div>
+    </div>
+
+    <!-- 设置弹窗 -->
+    <div class="settings-modal" id="settingsModal">
+        <div class="settings-box">
+            <h2>⚙ 管理员设置</h2>
+            
+            <div class="setting-item">
+                <label>日常点滴 - 背景图</label>
+                <input type="text" id="bgInput_daily" placeholder="粘贴图片URL">
+            </div>
+            <div class="setting-item">
+                <label>时光地图 - 背景图</label>
+                <input type="text" id="bgInput_map" placeholder="粘贴图片URL">
+            </div>
+            <div class="setting-item">
+                <label>树洞留言 - 背景图</label>
+                <input type="text" id="bgInput_treehole" placeholder="粘贴图片URL">
+            </div>
+            <div class="setting-item">
+                <label>未来规划 - 背景图</label>
+                <input type="text" id="bgInput_plan" placeholder="粘贴图片URL">
+            </div>
+
+            <hr style="border:none;border-top:1px solid rgba(255,255,255,0.1);margin:20px 0;">
+
+            <div class="setting-item">
+                <label>日常点滴 - 子分类</label>
+                <div class="input-area"><input type="text" id="addTag_daily" placeholder="添加分类（如：美食）"><button class="action-btn" onclick="addTag('daily')">+</button></div>
+                <div class="tag-list" id="tags_daily"></div>
+            </div>
+            <div class="setting-item">
+                <label>时光地图 - 子分类</label>
+                <div class="input-area"><input type="text" id="addTag_map" placeholder="添加分类（如：国内游）"><button class="action-btn" onclick="addTag('map')">+</button></div>
+                <div class="tag-list" id="tags_map"></div>
+            </div>
+            <div class="setting-item">
+                <label>树洞留言 - 子分类</label>
+                <div class="input-area"><input type="text" id="addTag_treehole" placeholder="添加分类（如：悄悄话）"><button class="action-btn" onclick="addTag('treehole')">+</button></div>
+                <div class="tag-list" id="tags_treehole"></div>
+            </div>
+            <div class="setting-item">
+                <label>未来规划 - 子分类</label>
+                <div class="input-area"><input type="text" id="addTag_plan" placeholder="添加分类（如：婚礼筹备）"><button class="action-btn" onclick="addTag('plan')">+</button></div>
+                <div class="tag-list" id="tags_plan"></div>
+            </div>
+
+            <hr style="border:none;border-top:1px solid rgba(255,255,255,0.1);margin:20px 0;">
+
+            <div class="setting-item"><label>全局主题颜色</label><input type="text" id="colorInput" placeholder="#ff82aa" value="#ff82aa"></div>
+            <div class="setting-item"><label>全局背景图链接</label><input type="text" id="bgInput" placeholder="粘贴图片URL"></div>
+            <div class="setting-item"><label>重置管理密码</label><input type="password" id="pwdInput" placeholder="输入新密码"></div>
+            <button class="close-settings" onclick="saveSettings()">保存设置</button>
+        </div>
+    </div>
+
+    <script>
+        // 1. 初始化星空
+        const starsContainer = document.getElementById('stars');
+        for (let i = 0; i < 80; i++) { 
+            const star = document.createElement('div'); 
+            star.className = 'star'; 
+            star.style.left = Math.random() * 100 + '%'; 
+            star.style.top = Math.random() * 100 + '%'; 
+            star.style.animationDuration = (Math.random() * 3 + 2) + 's'; 
+            star.style.animationDelay = (Math.random() * 3) + 's'; 
+            const size = (Math.random() * 2 + 1) + 'px'; 
+            star.style.width = size; 
+            star.style.height = size; 
+            starsContainer.appendChild(star); 
+        }
+
+        // 2. 账号与模块配置
+        const USERS = { 
+            admin: { password: 'admin123', role: 'admin', name: '小刘(管理员)' }, 
+            wife: { password: '520520', role: 'editor', name: '他的主子' } 
+        };
+        const MODULES = {
+            daily: { title: '📸 日常点滴', intro: '记录我们平凡又闪光的日子，每一帧都值得珍藏。' },
+            map: { title: '🗺️ 时光地图', intro: '北京 · 苏州 · 更多城市的故事，一步步走向未来。' },
+            treehole: { title: '💌 树洞留言', intro: '那些不好意思当面说的话，都藏在这里。' },
+            plan: { title: '📋 未来规划', intro: '结婚筹备 · 生活规则 · 我们一起的小目标。' }
+        };
+
+        let currentModule = '';
+
+        // 3. 登录逻辑
+        function enterMain() {
+            const username = prompt("请输入账号：\n(管理员: admin / 女朋友: wife)");
+            if (!username || !USERS[username]) { alert("账号不存在哦！"); return; }
+            const pwd = prompt("请输入密码：");
+            if (pwd !== USERS[username].password) { alert("密码不对哦，再想想？"); return; }
+            localStorage.setItem('currentUser', username);
+            showMainPage(username);
+        }
+
+        function showMainPage(username) {
+            document.getElementById('heartPage').style.display = 'none';
+            document.getElementById('mainPage').style.display = 'block';
+            const user = USERS[username];
+            document.getElementById('userTag').innerText = `👤 ${user.name}`;
+            document.getElementById('settingsBtn').style.display = user.role === 'admin' ? 'inline-block' : 'none';
+            loadModuleBackgrounds(); // 加载模块背景
+        }
+
+        function logout() { 
+            localStorage.removeItem('currentUser'); 
+            document.getElementById('mainPage').style.display = 'none'; 
+            document.getElementById('heartPage').style.display = 'flex'; 
+        }
+        function goBack() { logout(); }
+        function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+
+        // 4. 模块打开逻辑
+        function openModule(moduleKey) {
+            currentModule = moduleKey;
+            const mod = MODULES[moduleKey];
+            document.getElementById('modalTitle').innerText = mod.title;
+            document.getElementById('modalIntro').innerText = mod.intro;
+            updateSubCategories();
+            renderMediaList();
+            document.getElementById('moduleModal').style.display = 'flex';
+        }
+
+        // 5. 子分类与上传逻辑
+        function updateSubCategories() {
+            const tags = JSON.parse(localStorage.getItem(`capsule_tags_${currentModule}`) || '[]');
+            const select = document.getElementById('subCategorySelect');
+            select.innerHTML = '<option value="">选择分类</option>';
+            tags.forEach(tag => { select.innerHTML += `<option value="${tag}">${tag}</option>`; });
+        }
+
+        function uploadMedia() {
+            const fileInput = document.getElementById('mediaFile');
+            const desc = document.getElementById('mediaDesc').value.trim();
+            const category = document.getElementById('subCategorySelect').value;
+            
+            if (fileInput.files.length === 0) { alert("请选择一张图片或视频~"); return; }
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const mediaList = JSON.parse(localStorage.getItem(`capsule_media_${currentModule}`) || '[]');
+                const currentUser = localStorage.getItem('currentUser');
+                
+                mediaList.unshift({
+                    id: Date.now(),
+                    user: USERS[currentUser].name,
+                    type: fileInput.files[0].type.startsWith('video') ? 'video' : 'image',
+                    src: e.target.result,
+                    desc: desc,
+                    category: category,
+                    time: new Date().toLocaleString('zh-CN')
+                });
+
+                localStorage.setItem(`capsule_media_${currentModule}`, JSON.stringify(mediaList));
+                document.getElementById('mediaDesc').value = '';
+                fileInput.value = '';
+                renderMediaList();
+            };
+            reader.readAsDataURL(fileInput.files[0]);
+        }
+
+        function renderMediaList() {
+            const mediaList = JSON.parse(localStorage.getItem(`capsule_media_${currentModule}`) || '[]');
+            const listEl = document.getElementById('mediaList');
+            
+            if (mediaList.length === 0) {
+                listEl.innerHTML = '<p style="grid-column:1/-1;text-align:center;color:rgba(255,255,255,0.4);padding:20px;">这里还空空的，快来上传第一份回忆吧！</p>';
+                return;
+            }
+
+            listEl.innerHTML = mediaList.map(item => `
+                <div class="media-item">
+                    ${item.type === 'video' 
+                        ? `<video src="${item.src}" controls></video>` 
+                        : `<img src="${item.src}" onclick="window.open('${item.src}')">`
+                    }
+                    ${item.category ? `<span class="media-tag">${item.category}</span>` : ''}
+                    <div class="media-desc">${item.desc || '无说明'}</div>
+                    <div class="media-meta">${item.user} · ${item.time}</div>
+                </div>
+            `).join('');
+        }
+
+        // 6. 设置与标签管理
+        function openSettings() {
+            ['daily', 'map', 'treehole', 'plan'].forEach(mod => renderTags(mod));
+            document.getElementById('settingsModal').style.display = 'flex';
+        }
+
+        function addTag(mod) {
+            const input = document.getElementById(`addTag_${mod}`);
+            const val = input.value.trim();
+            if (!val) return;
+            const tags = JSON.parse(localStorage.getItem(`capsule_tags_${mod}`) || '[]');
+            if (!tags.includes(val)) { tags.push(val); localStorage.setItem(`capsule_tags_${mod}`, JSON.stringify(tags)); renderTags(mod); }
+            input.value = '';
+        }
+
+        function removeTag(mod, tag) {
+            let tags = JSON.parse(localStorage.getItem(`capsule_tags_${mod}`) || '[]');
+            tags = tags.filter(t => t !== tag);
+            localStorage.setItem(`capsule_tags_${mod}`, JSON.stringify(tags));
+            renderTags(mod);
+        }
+
+        function renderTags(mod) {
+            const tags = JSON.parse(localStorage.getItem(`capsule_tags_${mod}`) || '[]');
+            const container = document.getElementById(`tags_${mod}`);
+            container.innerHTML = tags.map(t => `<div class="tag">${t} <span class="del" onclick="removeTag('${mod}', '${t}')">×</span></div>`).join('');
+        }
+
+        // 7. 保存设置与加载背景
+        function saveSettings() {
+            const color = document.getElementById('colorInput').value;
+            const bg = document.getElementById('bgInput').value;
+            const pwd = document.getElementById('pwdInput').value;
+
+            // 保存四个模块的背景图
+            const moduleBgs = {
+                daily: document.getElementById('bgInput_daily').value,
+                map: document.getElementById('bgInput_map').value,
+                treehole: document.getElementById('bgInput_treehole').value,
+                plan: document.getElementById('bgInput_plan').value
+            };
+            localStorage.setItem('capsule_module_bgs', JSON.stringify(moduleBgs));
+            loadModuleBackgrounds(); // 实时刷新背景
+
+            if (color) document.querySelectorAll('.module-card').forEach(el => el.style.setProperty('--hover-border', color));
+            if (bg) document.body.style.backgroundImage = `url('${bg}')`;
+            if (pwd) { USERS.admin.password = pwd; alert("管理员密码已更新！"); }
+            document.getElementById('settingsModal').style.display = 'none';
+        }
+
+        function loadModuleBackgrounds() {
+            const moduleBgs = JSON.parse(localStorage.getItem('capsule_module_bgs') || '{}');
+            ['daily', 'map', 'treehole', 'plan'].forEach(mod => {
+                const el = document.getElementById(`bg_${mod}`);
+                if (moduleBgs[mod]) {
+                    el.style.backgroundImage = `url('${moduleBgs[mod]}')`;
+                } else {
+                    el.style.backgroundImage = 'none';
+                }
+            });
+        }
+
+        document.getElementById('settingsModal').addEventListener('click', function(e) { if (e.target === this) this.style.display = 'none'; });
+        window.onload = function() { 
+            const savedUser = localStorage.getItem('currentUser'); 
+            if (savedUser && USERS[savedUser]) showMainPage(savedUser); 
+        };
+    </script>
+</body>
+</html>
